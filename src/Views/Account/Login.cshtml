@@ -1,0 +1,66 @@
+@model UnifierGISModule.Models.LoginViewModel
+@{
+    ViewData["Title"] = "Login";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login — Ashghal GIS Portal</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="login-page">
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-header">
+            <div class="login-icon">⬡</div>
+            <h1>Ashghal GIS Portal</h1>
+            <p>Oracle Unifier — GIS Map Integration</p>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="error-box">⚠ @Model.ErrorMessage</div>
+        }
+
+        <form asp-controller="Account" asp-action="Login" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+
+            <div class="field">
+                <label>Username</label>
+                <input name="Username" type="text" value="@Model.Username"
+                       placeholder="Enter username" autocomplete="username" required />
+            </div>
+            <div class="field">
+                <label>Password</label>
+                <input name="Password" type="password"
+                       placeholder="Enter password" autocomplete="current-password" required />
+            </div>
+            <button type="submit" class="btn-login">Sign In →</button>
+        </form>
+
+        <div class="test-accounts">
+            <div class="test-title">Test Accounts</div>
+            <div class="test-row">
+                <span class="test-user">contractor1</span>
+                <span class="test-pass">Contractor@2024</span>
+                <span class="badge badge-contractor">Contractor</span>
+            </div>
+            <div class="test-row">
+                <span class="test-user">consultant1</span>
+                <span class="test-pass">Consultant@2024</span>
+                <span class="badge badge-consultant">Consultant</span>
+            </div>
+            <div class="test-row">
+                <span class="test-user">reviewer1</span>
+                <span class="test-pass">Reviewer@2024</span>
+                <span class="badge badge-reviewer">Reviewer</span>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

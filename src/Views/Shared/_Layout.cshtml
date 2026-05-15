@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — Ashghal GIS Portal</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <header class="site-header">
+        <div class="header-inner">
+            <div class="header-brand">
+                <div class="brand-icon">⬡</div>
+                <div>
+                    <div class="brand-name">Ashghal GIS Portal</div>
+                    <div class="brand-sub">Oracle Unifier Integration</div>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="header-user">
+                    <div class="user-avatar">@(User.FindFirst("DisplayName")?.Value?.Substring(0,1) ?? "U")</div>
+                    <div>
+                        <div class="user-name">@User.FindFirst("DisplayName")?.Value</div>
+                        <div class="user-role role-@(User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value?.ToLower())">
+                            @User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value
+                        </div>
+                    </div>
+                </div>
+                <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn-logout">Sign Out</button>
+                </form>
+            </div>
+        </div>
+    </header>
+}
+<main class="main-content">
+    @RenderBody()
+</main>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,149 @@
+@model UnifierGISModule.Models.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="dashboard">
+
+    <div class="user-card">
+        <div class="uc-avatar">@Model.DisplayName[0]</div>
+        <div class="uc-info">
+            <div class="uc-name">@Model.DisplayName</div>
+            <div class="uc-email">@Model.Email</div>
+            <div class="uc-dept">@Model.Department</div>
+        </div>
+        <div class="uc-badge badge-@Model.Role.ToLower()">
+            @if (Model.Role == "Contractor") { <text>🏗 Contractor</text> }
+            else if (Model.Role == "Consultant") { <text>📐 Consultant</text> }
+            else { <text>📋 Reviewer</text> }
+        </div>
+    </div>
+
+    <div class="access-card">
+        <div class="access-title">GIS Map Permissions</div>
+        <div class="access-row">
+            <div class="access-item">
+                <div class="ai-label">Layer Access</div>
+                <div class="ai-value">Project Layer</div>
+            </div>
+            <div class="access-item">
+                <div class="ai-label">Edit Permission</div>
+                @if (Model.Role == "Contractor")
+                {
+                    <div class="ai-value ai-edit">✏ Can Edit</div>
+                }
+                else
+                {
+                    <div class="ai-value ai-view">👁 View Only</div>
+                }
+            </div>
+            <div class="access-item">
+                <div class="ai-label">Projects</div>
+                <div class="ai-value">@Model.AssignedProjects.Length assigned</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="projects-card">
+        <div class="projects-title">Your Projects</div>
+        @if (!Model.Projects.Any())
+        {
+            <div class="no-projects">No projects assigned.</div>
+        }
+        else
+        {
+            @foreach (var p in Model.Projects)
+            {
+                <div class="project-row">
+                    <div class="pr-info">
+                        <div class="pr-id">@p.Id</div>
+                        <div class="pr-name">@p.Name</div>
+                    </div>
+                    <button class="btn-map" onclick="openMap('@p.Id', this)">
+                        🗺 Open GIS Map
+                    </button>
+                </div>
+            }
+        }
+    </div>
+
+    <div id="statusBar" class="status-bar" style="display:none">
+        <span id="statusIcon"></span>
+        <span id="statusMsg"></span>
+    </div>
+
+</div>
+
+@section Scripts {
+<script>
+const token = document.cookie.split(';')
+    .find(c => c.trim().startsWith('XSRF-TOKEN='))?.split('=')[1] ?? '';
+
+// Get antiforgery token from a hidden form
+const af = document.createElement('form');
+af.method = 'post';
+af.action = '';
+document.body.appendChild(af);
+const afInput = document.createElement('input');
+afInput.name = '__RequestVerificationToken';
+af.appendChild(afInput);
+
+function getAFToken() {
+    // Read from meta tag or existing token inputs
+    const inp = document.querySelector('input[name="__RequestVerificationToken"]');
+    return inp ? inp.value : '';
+}
+
+function openMap(projectId, btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ Authenticating...';
+    showStatus('info', 'Connecting to GIS Portal...');
+
+    // Get the anti-forgery token from the page
+    const afToken = document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? '';
+
+    const formData = new FormData();
+    formData.append('projectId', projectId);
+    formData.append('__RequestVerificationToken', afToken);
+
+    fetch('OpenMap', {
+        method: 'POST',
+        body: formData
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            showStatus('success', 'Authenticated! Opening map in new tab...');
+            setTimeout(() => window.open(data.experienceUrl, '_blank'), 600);
+            btn.disabled = false;
+            btn.textContent = '🗺 Open GIS Map';
+        } else {
+            showStatus('error', data.error ?? 'Failed to open map.');
+            btn.disabled = false;
+            btn.textContent = '🗺 Open GIS Map';
+        }
+    })
+    .catch(() => {
+        showStatus('error', 'Network error. Please try again.');
+        btn.disabled = false;
+        btn.textContent = '🗺 Open GIS Map';
+    });
+}
+
+function showStatus(type, msg) {
+    const bar  = document.getElementById('statusBar');
+    const icon = document.getElementById('statusIcon');
+    const text = document.getElementById('statusMsg');
+    const icons = { success: '✅', error: '❌', info: '⏳' };
+    bar.style.display = 'flex';
+    bar.className = 'status-bar status-' + type;
+    icon.textContent = icons[type];
+    text.textContent = msg;
+}
+</script>
+
+@* Hidden form for anti-forgery token *@
+<form id="afForm" method="post" asp-action="OpenMap" style="display:none">
+    @Html.AntiForgeryToken()
+</form>
+}
